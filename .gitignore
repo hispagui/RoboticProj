@@ -7,3 +7,5 @@ venv/
 test.py
 pose_interpolation.gif
 inverse_kinematics_tracking.gif
+
+in.json

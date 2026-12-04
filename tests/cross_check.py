@@ -1,4 +1,5 @@
-import os, json, subprocess, sys, numpy as np
+import os, json, subprocess, sys 
+import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from maths import so3, se3, homotopy
 import importlib.util
