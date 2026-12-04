@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Arm Lab</b><span>Product-of-exponentials robot simulator</span></div>
+  <label class="preset">Robot
+    <select id="preset"></select>
+  </label>
+  <div class="toggles" role="group" aria-label="Show in the 3D view">
+    <label><input type="checkbox" id="vAxes" checked> Screw axes</label>
+    <label><input type="checkbox" id="vEll"> Velocity ellipsoid</label>
+    <label><input type="checkbox" id="vTrail" checked> Tool trail</label>
+    <label><input type="checkbox" id="vFrames" checked> Frames</label>
+  </div>
+</header>
+
+<main class="app">
+  <section class="view" aria-label="3D view">
+    <canvas id="gl"></canvas>
+    <div class="loading" id="loading">Loading the 3D engine…</div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="hud" id="hud"></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="drive" aria-selected="true">Drive</button>
+      <button role="tab" data-tab="build">Build</button>
+      <button role="tab" data-tab="program">Program</button>
+      <button role="tab" data-tab="math">Math</button>
+    </nav>
+
+    <!-- DRIVE -->
+    <div class="pane" id="drive">
+      <div class="seg" role="radiogroup" aria-label="Control mode" id="modeSeg">
+        <button data-mode="fk" aria-pressed="true">Joints</button>
+        <button data-mode="ik" aria-pressed="false">Target</button>
+        <button data-mode="jog" aria-pressed="false">Jog</button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+
+      <div id="ikBox" hidden>
+        <div class="row">
+          <label>Track
+            <select id="ikMode"><option value="pose">Full pose (SE(3))</option><option value="position">Position only (R³)</option></select>
+          </label>
+          <label>Gizmo
+            <select id="gizmo"><option value="translate">Move</option><option value="rotate">Rotate</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="solveNR">Solve with Newton–Raphson</button>
+          <button id="snapTarget" class="ghost">Target to tool</button>
+        </div>
+        <p class="out" id="nrOut"></p>
+      </div>
+
+      <div id="jogBox" hidden>
+        <div class="row">
+          <label>Speed <input type="range" id="jogSpeed" min="0.02" max="0.4" step="0.01" value="0.12"></label>
+          <label>Frame <select id="jogFrame"><option value="world">World</option><option value="tool">Tool</option></select></label>
+        </div>
+        <div class="jog" id="jogPad"></div>
+        <p class="hint">Hold a button. Joint rates come from θ̇ = J⁺V (damped least squares), so the tool moves in a straight line until the arm meets a singularity or a joint limit.</p>
+      </div>
+
+      <h3>Joints</h3>
+      <div id="sliders" class="sliders"></div>
+      <div class="row">
+        <button id="toStart" class="ghost">Ready pose</button>
+        <button id="toZero" class="ghost">Zero (home M)</button>
+        <button id="toRandom" class="ghost">Random</button>
+      </div>
+    </div>
+
+    <!-- BUILD -->
+    <div class="pane" id="build" hidden>
+      <p class="hint" id="presetNote"></p>
+      <label class="wide">Name <input id="robotName"></label>
+      <div id="jointList"></div>
+      <div class="row">
+        <button id="addR">Add revolute joint</button>
+        <button id="addP" class="ghost">Add prismatic joint</button>
+      </div>
+      <h3>Home pose M (tool frame at θ = 0)</h3>
+      <div class="vec"><span>position</span><input data-home="p0"><input data-home="p1"><input data-home="p2"></div>
+      <div class="vec"><span>rotation ω̂θ</span><input data-home="r0"><input data-home="r1"><input data-home="r2"></div>
+      <p class="hint">Rotation is a vector of so(3); the tool orientation is exp([ω̂θ]). Lengths in metres, limits in degrees (metres for prismatic joints).</p>
+      <p class="out" id="buildMsg"></p>
+      <h3>Save and share</h3>
+      <div class="row">
+        <button id="copyJson">Copy robot JSON</button>
+        <label class="file ghost">Open JSON file<input type="file" id="fileIn" accept=".json,application/json"></label>
+      </div>
+      <textarea id="jsonIn" rows="4" placeholder="…or paste robot JSON here"></textarea>
+      <button id="loadJson" class="ghost">Load pasted JSON</button>
+    </div>
+
+    <!-- PROGRAM -->
+    <div class="pane" id="program" hidden>
+      <p class="hint">Record poses, choose how to move between them, play. Screw moves follow the SE(3) geodesic T₀·exp(s·log(T₀⁻¹T₁)); linear moves interpolate position and slerp the quaternion; joint moves interpolate θ. Time scaling s(t) = 3t² − 2t³.</p>
+      <div class="row">
+        <button id="addWp">Add current pose</button>
+        <button id="play">Play</button>
+        <label class="chk"><input type="checkbox" id="loop"> Loop</label>
+      </div>
+      <ol id="wpList" class="wps"></ol>
+
+      <h3>Pillars and path topology</h3>
+      <p class="hint">Pillars puncture the floor plane. The tool trail, projected on the floor, is a path in ℝ² minus the pillars: its reduced word lives in the free group F<sub>n</sub> (homotopy), its winding vector in ℤⁿ (homology).</p>
+      <div id="pillarList"></div>
+      <div class="row">
+        <button id="addPillar" class="ghost">Add pillar</button>
+        <button id="clearTrail" class="ghost">Restart trail here</button>
+        <button id="setRef" class="ghost">Keep as reference</button>
+      </div>
+      <div class="topo" id="topo"></div>
+    </div>
+
+    <!-- MATH -->
+    <div class="pane" id="math" hidden>
+      <h3>Tool pose T(θ) ∈ SE(3)</h3>
+      <div id="Tmat" class="mat"></div>
+      <h3>Space Jacobian J<sub>s</sub>(θ), V<sub>s</sub> = J<sub>s</sub>θ̇</h3>
+      <div class="scroll"><table id="Jtab" class="jac"></table></div>
+      <p class="hint">Rows: linear part v then angular part ω. Column i is screw axis i carried by the joints before it: J<sub>i</sub> = Ad<sub>e^[S₁]θ₁⋯e^[S<sub>i−1</sub>]θ<sub>i−1</sub></sub> S<sub>i</sub>.</p>
+      <h3>Singular values and manipulability</h3>
+      <div id="svBars"></div>
+      <div class="kv" id="manip"></div>
+      <div class="row"><button id="validate" class="ghost">Check J<sub>s</sub> against finite differences</button></div>
+      <p class="out" id="valOut"></p>
+      <h3>Orientation on the double cover S³</h3>
+      <div class="kv" id="lift"></div>
+      <p class="hint">The unit quaternion is followed continuously as the tool turns. Spin the last joint through a full 360°: the tool is back where it started but the lift ends at −q₀, the non-trivial loop of π₁(SO(3)) = ℤ/2. A second turn brings it back to +q₀.</p>
+      <button id="resetLift" class="ghost">Reset lift</button>
+    </div>
+  </aside>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
