@@ -1,9 +1,9 @@
 // Evaluate the JS port on fixed inputs and print JSON for the Python cross-check.
-import * as so3 from '../web/js/so3.js';
-import * as se3 from '../web/js/se3.js';
-import * as hom from '../web/js/homotopy.js';
-import { Manipulator } from '../web/js/kinematics.js';
-import { PRESETS } from '../web/js/robots.js';
+import * as so3 from '../docs/js/so3.js';
+import * as se3 from '../docs/js/se3.js';
+import * as hom from '../docs/js/homotopy.js';
+import { Manipulator } from '../docs/js/kinematics.js';
+import { PRESETS } from '../docs/js/robots.js';
 import fs from 'fs';
 const inp = JSON.parse(fs.readFileSync(process.argv[2]));
 const arm = new Manipulator(PRESETS.didactic6);
