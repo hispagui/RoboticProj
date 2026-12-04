@@ -194,7 +194,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 const view = canvas.parentElement;
 const ro = new ResizeObserver(() => {
   const w = view.clientWidth, h = view.clientHeight;
-  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1); camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(h, 1);
+  camera.zoom = Math.min(1, camera.aspect / 0.7);   // pull back on narrow, portrait views so the arm stays in frame
+  camera.updateProjectionMatrix();
 });
 ro.observe(view);
 
