@@ -1,5 +1,5 @@
 """
-kinameatics.py : 6-DOF manipulator
+kinematics.py : 6-DOF manipulator
     class Manipulator keeps track of screws, whereeach screw is a pose in SE(3)
     Forward Kinematics (from angle of each joint, determines the end effector pose)
     Inverse Kinematics (from end effector pose, determines angle of each joint)
@@ -188,11 +188,12 @@ class Manipulator :
             if abs(Rw[2,0]) < 1- 1e-9: # check that sin(beta) != ±1
                 beta = np.arctan2(-Rw[2,0], np.sqrt(Rw[0,0]**2 + Rw[1,0]**2))
                 out = []
-                for betas in (beta, -beta):
-                    out.append([(np.arctan2(Rw[1,0], Rw[0,0]),
-                                betas,
-                                np.arctan2(Rw[2,1], Rw[2,2]))])
-                    return out
+                for betas in (beta, np.pi - beta): # the two solutions have cos(beta) of opposite signs
+                    c = np.sign(np.cos(betas))
+                    out.append((np.arctan2(c * Rw[1,0], c * Rw[0,0]),
+                                self._wrap(betas),
+                                np.arctan2(c * Rw[2,1], c * Rw[2,2])))
+                return out
             if Rw[2,0] > 0: # gimbal lock 
                 return [(0.0, -np.pi/2, -np.arctan2(Rw[0,1], Rw[1,1]))]
             return [(0.0, np.pi/2, np.arctan2(Rw[0,1], Rw[1,1]))]
@@ -204,14 +205,14 @@ class Manipulator :
             beta = np.arctan2(np.sqrt(Rw[0,2]**2 + Rw[1,2]**2), Rw[2,2])
             out = []
             for betas in (beta, -beta):
-                c = np.sign(np.sin(beta))
+                c = np.sign(np.sin(betas))
                 out.append((np.arctan2(c * Rw[1,2], c * Rw[0,2]),
                           betas,
-                          np.arctan2(c * Rw[2,1], -c * Rw[2,0]))) 
-                return out
+                          np.arctan2(c * Rw[2,1], -c * Rw[2,0])))
+            return out
         if  Rw[2,2] > 0 : # gimbal lock (beta = 0)
             return [(0.0, 0.0, np.arctan2(Rw[1,0], Rw[0,0]))]
-        return [(0,0, np.pi, np.arctan2(-Rw[1,0], -Rw[0,0]))]
+        return [(0.0, np.pi, np.arctan2(-Rw[1,0], -Rw[0,0]))]
 
     def puma_6r(self, T : np.ndarray, L1 : float, a2 : float, a3 : float, tool_offset=0.0) -> list: # with no shoulder offset
         # T is ee pose (in se3) from that we got a set of solutions for angles of joints
@@ -226,7 +227,7 @@ class Manipulator :
         D = (r_xy**2 + s**2 - a2**2 - a3**2) / (2*a2*a3)   # law of cosines (for cos theta_3)
         if abs(D) > 1: # target out of reach
             return []
-        base_angle = np.arctan2(px,py)
+        base_angle = np.arctan2(py, px)
         solutions = []
         # 2 base solutions (left and right)
         for theta_1, r in [(base_angle, r_xy), (self._wrap(base_angle + np.pi), -r_xy)]:
@@ -258,7 +259,7 @@ class Manipulator :
 
         for _ in range(max_iter):
             Vb = se3.log(se3.inverse(self.fk(theta)) @ T) # find body twist
-            if np.linalg.norm(Vb[:3]) < eps_omega and np.linalg.norm(Vb[3:]) < eps_v: # while norms > epsilons
+            if np.linalg.norm(Vb[3:]) < eps_omega and np.linalg.norm(Vb[:3]) < eps_v: # Vb = (v, omega): stop when both are small
                 return self._finish_ik(theta), True
 
             theta_next = np.linalg.pinv(self.body_jacobian(theta)) @ Vb # Moore-Pensrose psudo-inverse
@@ -290,5 +291,3 @@ class Manipulator :
         Ta , Tb = self.fk(theta_a), self.fk(theta_b)
         traj_pts = [se3.screw_interpolate(Ta, Tb, t) for t in np.linspace(0, 1, n)]
         return traj_pts
-    
-
