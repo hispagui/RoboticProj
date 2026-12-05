@@ -1,5 +1,6 @@
-// kinematics.js : port of kinematics.py — serial manipulators in product-of-exponentials form.
-//   T(theta) = exp([S1] th1) ... exp([Sn] thn) M
+// kinematics.js : port of kinematics.py 
+// serial manipulators in product-of-exponentials form.
+// T(theta) = exp([S1] th1) ... exp([Sn] thn) M
 // Joints can be revolute (R) or prismatic (P); every joint keeps an "anchor" point used for drawing.
 import * as se3 from './se3.js';
 import * as so3 from './so3.js';

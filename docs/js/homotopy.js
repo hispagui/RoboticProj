@@ -1,4 +1,5 @@
-// homotopy.js : port of maths/homotopy.py — topology of paths in the punctured plane R^2 \ {obstacles}.
+// homotopy.js : port of maths/homotopy.py
+// Topology of paths in the punctured plane R^2 \ {obstacles}.
 // In the simulator, vertical pillars are the punctures: the tool path projected on the floor
 // gets a word in the free group F_n (homotopy) and a winding vector in Z^n (homology).
 

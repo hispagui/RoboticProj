@@ -1,4 +1,6 @@
-// app.js : Arm Lab — interactive front end over the PoE kinematics core.
+// app.js : Arm Lab
+// Interactive front end over the PoE kinematics core.
+
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';

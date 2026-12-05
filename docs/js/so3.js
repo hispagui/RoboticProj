@@ -1,4 +1,5 @@
-// so3.js : port of maths/so3.py — the rotation group SO(3), its Lie algebra so(3)
+// so3.js : port of maths/so3.py
+// the rotation group SO(3), its Lie algebra so(3)
 // and its double cover S^3 (unit quaternions, w first: q = (w, x, y, z)).
 import { eye, matmul, madd, mscale, T, trace, norm, scale, dot, add, sub } from './linalg.js';
 

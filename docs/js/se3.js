@@ -1,4 +1,5 @@
-// se3.js : port of maths/se3.py — rigid-body motions SE(3) = SO(3) ⋉ R^3.
+// se3.js : port of maths/se3.py
+// rigid-body motions SE(3) = SO(3) ⋉ R^3.
 // Twists are 6-vectors ordered [v (linear, rho); w (angular, phi)], as in the Python code.
 import * as so3 from './so3.js';
 import { eye, matmul, madd, mscale, matvec, T, norm, scale, sub, add, solve, dot } from './linalg.js';

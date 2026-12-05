@@ -1,4 +1,4 @@
-// linalg.js : the tiny slice of numpy the simulator needs.
+// linalg.js : replacement of numpy for this project.
 // Matrices are arrays of rows (row-major), vectors are plain arrays, like np.ndarray.
 
 export const eye = (n) => Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
